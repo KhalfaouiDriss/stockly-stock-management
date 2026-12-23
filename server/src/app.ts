@@ -51,3 +51,4 @@ app.use((error: any, _req: express.Request, res: express.Response, _next: expres
   console.error(error);
   res.status(500).json({ error: 'Something went wrong. Please try again.' });
 });
+export default app;
