@@ -160,7 +160,7 @@ export default function App() {
           }}
         >
           <span className="workspace-avatar">
-            A<span>&</span>O
+            <Layers3 size={20} />
           </span>
           <span>
             <strong>{data?.settings.business_name || 'Your workspace'}</strong>
@@ -196,12 +196,14 @@ export default function App() {
             Settings
           </NavLink>
           <div className="owner">
-            <span>SC</span>
+            <span>
+              <Settings size={16} />
+            </span>
             <div>
-              <strong>Sofia Chen</strong>
-              <small>Workspace owner</small>
+              <strong>Workspace</strong>
+              <small>Business settings</small>
             </div>
-            <span className="owner-status" title="Local owner workspace" />
+            <span className="owner-status" title="Workspace settings" />
           </div>
         </div>
       </aside>
@@ -235,14 +237,14 @@ export default function App() {
             </button>
             <span className="local-indicator">
               <span />
-              Local workspace
+              Connected workspace
             </span>
             <button
               className="avatar"
               aria-label="Workspace settings"
               onClick={() => navigate('/settings')}
             >
-              SC
+              <Settings size={16} />
             </button>
           </div>
         </header>

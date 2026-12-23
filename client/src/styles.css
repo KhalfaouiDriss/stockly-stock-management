@@ -3167,3 +3167,69 @@ textarea {
 .kpi.compact.health .kpi-label {
   color: #5f714d;
 }
+.setup-panel {
+  padding: 24px;
+  margin-bottom: 22px;
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 24px;
+  background: #eff3e5;
+}
+.setup-panel p {
+  font-size: 12px;
+  max-width: 500px;
+  color: #5f714d;
+  margin-top: 8px;
+}
+.setup-panel .button-group {
+  flex-wrap: wrap;
+}
+.prerequisite .button-group {
+  justify-content: center;
+  flex-wrap: wrap;
+}
+.prerequisite .empty {
+  padding: 25px 15px 30px;
+}
+.settings-categories {
+  list-style: none;
+  margin: 0 0 20px;
+  padding: 0;
+  display: grid;
+  gap: 10px;
+  color: #425b35;
+}
+.settings-categories li {
+  display: flex;
+  align-items: center;
+  gap: 10px;
+  font-size: 12px;
+}
+.settings-categories i {
+  width: 10px;
+  height: 10px;
+  border-radius: 3px;
+  flex-shrink: 0;
+}
+.category-panel > .empty {
+  grid-column: 1/-1;
+}
+@media (max-width: 1000px) {
+  .setup-panel {
+    align-items: flex-start;
+    flex-direction: column;
+  }
+  .setup-panel .button-group {
+    gap: 10px;
+  }
+}
+.setup-panel .text-button {
+  padding: 10px 0;
+}
+.empty {
+  color: #5f714d;
+}
+.empty h3 {
+  color: #526541;
+}

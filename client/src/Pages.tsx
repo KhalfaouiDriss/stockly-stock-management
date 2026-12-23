@@ -44,6 +44,13 @@ export function Locations() {
           </button>
         </div>
       </div>
+      {!data.locations.length && (
+        <div className="panel">
+          <Empty title="No locations yet">
+            Add your first store, warehouse, or studio to start tracking stock by location.
+          </Empty>
+        </div>
+      )}
       <div className="location-grid">
         {data.locations.map((l, i) => (
           <article className="panel location-card" key={l.id}>
@@ -51,9 +58,9 @@ export function Locations() {
               <span className="location-type">{l.type}</span>
               <Building2 size={100} strokeWidth={0.6} />
               <span className="location-art-label">
-                ATLAS & OAK
+                {data.settings.business_name}
                 <br />
-                EST. IN GOOD ORDER
+                {l.type}
               </span>
             </div>
             <div className="location-content">
@@ -122,7 +129,7 @@ export function Suppliers() {
       </div>
       <div className="directory-tools">
         <SearchBox value={search} onChange={setSearch} placeholder="Find a supplier or contact…" />
-        <span>{items.length} trusted partners</span>
+        <span>{items.length} suppliers</span>
       </div>
       <div className="supplier-grid">
         {items.map((s) => (
@@ -174,7 +181,13 @@ export function Suppliers() {
           </article>
         ))}
       </div>
-      {!items.length && <Empty title="No suppliers found" />}
+      {!items.length && (
+        <Empty title={data.suppliers.length ? 'No suppliers found' : 'No suppliers yet'}>
+          {data.suppliers.length
+            ? 'Try another search.'
+            : 'Add your first supplier to create products and purchase orders.'}
+        </Empty>
+      )}
     </>
   );
 }
@@ -289,7 +302,12 @@ export function Movements() {
           <Empty title="Could not load movements">{query.error.message}</Empty>
         ) : (
           <>
-            <div className="table-scroll">
+            <div
+              className="table-scroll"
+              tabIndex={0}
+              role="region"
+              aria-label="Stock movement ledger"
+            >
               <table>
                 <thead>
                   <tr>
@@ -442,7 +460,7 @@ export function Orders() {
             ))}
           </select>
         </div>
-        <div className="table-scroll">
+        <div className="table-scroll" tabIndex={0} role="region" aria-label="Purchase orders">
           <table>
             <thead>
               <tr>
@@ -487,7 +505,11 @@ export function Orders() {
             </tbody>
           </table>
         </div>
-        {!orders.length && <Empty title="No purchase orders found" />}
+        {!orders.length && (
+          <Empty title={data.orders.length ? 'No purchase orders found' : 'No purchase orders yet'}>
+            Create an order after adding a supplier, a location, and products.
+          </Empty>
+        )}
       </div>
     </>
   );
@@ -526,6 +548,11 @@ export function Reports() {
               <h2>{group.title}</h2>
               <span className="eyebrow">COST BASIS</span>
             </div>
+            {!group.items.length && (
+              <Empty title="No valuation data yet">
+                Add your categories and locations, then receive stock to see its value here.
+              </Empty>
+            )}
             {group.items.map((c) => (
               <div className="report-bar" key={c.id}>
                 <span>
@@ -555,7 +582,7 @@ export function Reports() {
           </div>
           <span className="count-bubble">{low.length}</span>
         </div>
-        <div className="table-scroll">
+        <div className="table-scroll" tabIndex={0} role="region" aria-label="Replenishment report">
           <table>
             <thead>
               <tr>
@@ -632,6 +659,12 @@ export function Reports() {
             </div>
           ))}
         </div>
+        {summary.isPending && <p className="loading-inline">Loading movement summary…</p>}
+        {summary.data?.length === 0 && (
+          <Empty title="No movements in this period">
+            Receipts, withdrawals, counts, and transfers will appear here.
+          </Empty>
+        )}
         {summary.isError && <Empty title="Summary unavailable" />}
         <a
           className="text-button report-download"
@@ -645,7 +678,7 @@ export function Reports() {
   );
 }
 export function SettingsPage() {
-  const { data, refresh, notify } = useApp();
+  const { data, refresh, notify, open } = useApp();
   const [saving, setSaving] = useState(false),
     [error, setError] = useState('');
   async function submit(e: FormEvent<HTMLFormElement>) {
@@ -748,22 +781,39 @@ export function SettingsPage() {
             <br />
             without the busywork.
           </h2>
-          <p>You’re the local workspace owner. Everything is saved in your PostgreSQL database.</p>
+          <p>Your business profile and inventory are saved in your connected database.</p>
           <div>
-            <Check size={16} /> No account required
+            <Check size={16} /> One shared business workspace
           </div>
           <div>
-            <Check size={16} /> Your data stays local
+            <Check size={16} /> Settings saved across sessions
           </div>
           <div>
             <Check size={16} /> Every movement recorded
           </div>
           <hr />
-          <h3>A fresh start</h3>
-          <p>
-            Demo data can be reset using <code>npm run db:seed</code>. This replaces all workspace
-            records. See the README before running it.
-          </p>
+          <h3>Your categories</h3>
+          <p>Organise products with categories you create for your business.</p>
+          {data.categories.length ? (
+            <ul className="settings-categories">
+              {data.categories.map((c) => (
+                <li key={c.id}>
+                  <i style={{ background: c.color }} />
+                  {c.name}
+                </li>
+              ))}
+            </ul>
+          ) : (
+            <p>No categories yet.</p>
+          )}
+          <button
+            type="button"
+            className="button primary"
+            onClick={() => open({ type: 'category' })}
+          >
+            <Plus size={16} />
+            Add category
+          </button>
         </aside>
       </div>
     </>

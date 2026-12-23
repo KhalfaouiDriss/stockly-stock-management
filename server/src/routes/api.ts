@@ -120,7 +120,8 @@ api.get('/analytics/summary', async (req, res) => {
 });
 api.get('/orders', async (_req, res) => res.json(await orderList()));
 api.get('/orders/:id', async (req, res) => {
-  const order = (await orderList()).find((o) => o.id === v.id.parse(req.params.id));
+  const id = v.id.parse(req.params.id);
+  const order = (await orderList()).find((o) => o.id === id);
   assert(order, 404, 'Purchase order not found');
   res.json(order);
 });

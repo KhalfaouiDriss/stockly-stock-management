@@ -1,3 +1,4 @@
+import { assertDemoSeedAllowed } from './config.js';
 import { db, pool, sql } from './index.js';
 import {
   categories,
@@ -12,6 +13,7 @@ import {
 } from './schema.js';
 import { Decimal } from 'decimal.js';
 export async function seed() {
+  assertDemoSeedAllowed();
   await db.transaction(async (tx) => {
     await tx.execute(
       sql`TRUNCATE purchase_order_items,purchase_orders,stock_movements,inventory_levels,products,categories,suppliers,locations,business_settings RESTART IDENTITY CASCADE`,
@@ -250,6 +252,14 @@ export async function seed() {
   );
 }
 if (process.argv[1]?.endsWith('seed.ts') || process.argv[1]?.endsWith('seed.js')) {
-  await seed();
-  await pool.end();
+  try {
+    await seed();
+  } catch {
+    console.error(
+      'Demo seeding refused or failed. Only explicit local development seeding is allowed.',
+    );
+    process.exitCode = 1;
+  } finally {
+    await pool.end();
+  }
 }

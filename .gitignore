@@ -6,3 +6,7 @@ dist/
 .playwright/
 test-results/
 .run/
+.env.*
+!.env.example
+.vercel/
+*supabase-env*

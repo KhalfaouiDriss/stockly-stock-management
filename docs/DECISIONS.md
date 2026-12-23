@@ -2,9 +2,9 @@
 
 ## Product and scope
 
-The supplied brief is the source of truth. This implementation finishes the interrupted local monorepo rather than replacing its working API or introducing a hosted service. All application work stays in this repository. PostgreSQL uses Docker Compose and the mandated host port 5433; Express uses 4000 and Vite uses 5174. There is no authentication wall. Services bind to loopback and are intended for a trusted local owner.
+The original build brief and subsequent clean-production cutover request define the scope. This implementation finishes the interrupted local monorepo rather than replacing its working API or introducing a hosted service. All application work stays in this repository. PostgreSQL uses Docker Compose and the mandated host port 5433; Express uses 4000 and Vite uses 5174. There is no authentication wall. Local services bind to loopback; Vercel hosts the existing shared workspace through its Express and Vite services. The database cutover does not change application authentication.
 
-Atlas & Oak Supply Co. is a fictional multi-location specialty retailer. Its maker-oriented catalog gives categories, low-stock cases, location transfers, and supplier-specific purchasing realistic examples. Supplier email domains use `.example` and no email is sent. The owner identity is demo presentation; business settings are editable.
+Atlas & Oak Supply Co. is a fictional multi-location specialty retailer. Its maker-oriented catalog gives categories, low-stock cases, location transfers, and supplier-specific purchasing realistic examples. Supplier email domains use `.example` and no email is sent. Demo data is optional and guarded for local development only. Runtime identity uses the business profile; hard-coded demo owner names and initials have been removed.
 
 ## Storage and transaction boundaries
 
@@ -28,7 +28,7 @@ The workspace endpoint uses a repeatable-read, read-only transaction so its card
 
 The workspace returns the whole catalog, appropriate for the local small-business demo. Product search/filter/sort and pagination run in the client. Ledger search/filter/pagination run in PostgreSQL. This keeps the implementation simple but is not a design for millions of catalog rows. Movement dates use the database's UTC day boundaries; visible dates follow the configured workspace format. Business-wide in/out charts exclude transfers and count adjustments; the ledger and movement summary retain both.
 
-Low stock means total quantity is at or below the product's reorder point. Suggested replenishment is `max(1, 2 × reorder point − on hand)`. Stock health is the percentage of active products strictly above their reorder points (100% for an empty active catalog). The business default threshold is copied into new product forms; changing it does not rewrite existing product policies. Currency is a formatting preference and never an exchange-rate conversion.
+Low stock means total quantity is at or below the product's reorder point. Suggested replenishment is `max(1, 2 × reorder point − on hand)`. Stock health is the percentage of active products strictly above their reorder points (unmeasured, displayed as an em dash, for an empty active catalog). The business default threshold is copied into new product forms; changing it does not rewrite existing product policies. Currency is a formatting preference and never an exchange-rate conversion.
 
 CSV exports include quoted fields, doubled embedded quotes, UTF-8 BOM, and protection for values that spreadsheets could interpret as formulas. Movement exports respect ledger filters and read successive batches in one repeatable-read snapshot, so the endpoint does not truncate history at the normal 10,000-row page limit. A regression test exports 10,001 matching entries. Neither a financial accounting system nor inventory forecasting is implied by these reports.
 
@@ -54,4 +54,18 @@ The interrupted build's older Vitest dependency had critical transitive audit fi
 
 ## Deliberate boundaries
 
-This is a complete local MVP, not an internet-hosted multi-tenant system. Authentication, authorization, taxes, discounts, shipping, returns, batches/expiry, serial tracking, fractional units, weighted-average/FIFO valuation, background integrations, and backups-as-a-service are outside the brief. Suppliers and locations support creation/editing rather than deletion because inventory and immutable historical records reference them. Categories are seeded and can also be created through the API. All such limits are documented in the README.
+This is a single shared-workspace application, now hosted on Vercel; it is not a multi-tenant system. Authentication, authorization, taxes, discounts, shipping, returns, batches/expiry, serial tracking, fractional units, weighted-average/FIFO valuation, background integrations, and backups-as-a-service are outside the brief. Suppliers and locations support creation/editing rather than deletion because inventory and immutable historical records reference them. Categories start empty and can be created from Settings or setup dialogs, as well as the API. All such limits are documented in the README.
+
+## Clean Supabase production cutover
+
+Schema initialization is now independent of the optional demo seed. Versioned migration `0001_empty_workspace` inserts only the neutral `business_settings` singleton with conflict-ignore semantics and installs the immutable-ledger guard transactionally. Existing settings/data are preserved. No data is imported from Neon. The default `setup` command never seeds. `db:init` migrates then verifies all eight business-data tables are empty; a failed emptiness check never triggers deletion. `db:verify` performs read-only checks.
+
+The API uses the Supabase transaction pooler at runtime; migrations use an explicit `DIRECT_URL`, the supported `DATABASE_URL_UNPOOLED` alias, or a session-pooler URL derived only when requested with `--session-pooler`. Vercel defaults to three client connections per process with idle/lifetime limits and connection timeouts. No named prepared statements or session-persistent state is introduced. All transaction state stays inside explicit SQL transactions.
+
+A real connection test found that the project's certificate chain requires the Supabase root CA. The public certificate was obtained over verified HTTPS from the URL in Supabase's official Studio configuration and bundled in a server-only module so Vercel packaging includes it. Its fingerprint is recorded in source provenance/verification notes; its validity ends in April 2031. TLS certificate and hostname verification remain enabled. Other hosts continue using their normal CA trust or an explicit `DATABASE_SSL_CA` override. The env file and all database credentials stay outside git and logs.
+
+An empty catalog now has explicit first-use guidance and zero-state reporting. Product creation links to missing category/supplier setup; stock operations require a product and location; transfers require two locations; orders require their references. Categories are created through real forms rather than inserted as hidden defaults. Supplier selections with no active products cannot submit orders. No fake company identity, fake user, demo reset instructions, or local-only storage claims remain in the live UI.
+
+Empty-workspace integration tests run before any optional demo fixtures in disposable local databases. The isolated browser suite starts its own API/UI and checks empty pages, mobile layouts, accessibility, prerequisite dialogs, and real first-record workflows. Hosted verification only reads after the schema/settings migration; it never creates test products or transactions. Tests use `TEST_DATABASE_URL` or Docker defaults, never the production `DATABASE_URL`.
+
+The existing Vercel service routing is preserved. Credentials are swapped in Vercel's Production/server-service environment, followed by a fresh deployment. Migrations are an explicit operator step, not a side effect of the Vercel build or an API request. See `VERCEL-SUPABASE.md` for the cutover runbook and official-source references.

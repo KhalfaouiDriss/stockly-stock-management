@@ -1,6 +1,6 @@
 # Stockly REST API
 
-Base URL: `http://localhost:4000/api`. JSON requests use `Content-Type: application/json`. This is a loopback-only owner workspace with no authentication.
+Base URL: `http://localhost:4000/api`. JSON requests use `Content-Type: application/json`. Local requests use loopback; on Vercel the same routes are served under the live origin. The existing shared-workspace access model is unchanged.
 
 ## Conventions
 
@@ -179,3 +179,9 @@ Use **purchase-order item IDs**, not product IDs. Omit lines with no receipt. Ev
 ```
 
 All five fields are required. Currency code must be a supported three-letter currency; symbol is 1–8 characters. Date format is `DD/MM/YYYY`, `MM/DD/YYYY`, or `YYYY-MM-DD`. No price conversion or retroactive reorder-point rewrite takes place.
+
+## Fresh installations
+
+Run migrations before serving requests. They create only the default `business_settings` row (`My business`, GBP/£, reorder point 10, DD/MM/YYYY). All business collections, including categories, start empty. Empty collections return arrays, movement pagination returns a zero total, trend endpoints return zero-filled date buckets, and CSV exports return headers. A missing product/order returns 404; malformed IDs return 400 even when no records exist. No read endpoint silently seeds or creates records.
+
+Create the first category, supplier, and location with their existing POST routes, then create a product and record an actual stock receipt. The UI supports this same sequence. Schema-only initialization and read-only verification commands are documented in the README.

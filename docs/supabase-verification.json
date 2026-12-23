@@ -1,0 +1,36 @@
+{
+  "verifiedAt": "2026-12-23T19:55:12.946Z",
+  "provider": "Supabase Postgres",
+  "connection": "Transaction pooler 6543, TLS certificate and hostname verification enabled",
+  "migration": "Session pooler 5432, schema only",
+  "apiReads": [
+    "/health",
+    "/workspace",
+    "/settings",
+    "/products",
+    "/categories",
+    "/suppliers",
+    "/locations",
+    "/orders",
+    "/movements",
+    "/analytics/trend?days=14",
+    "/analytics/trend?days=30",
+    "/analytics/trend?days=90",
+    "/analytics/summary",
+    "/export/inventory",
+    "/export/movements"
+  ],
+  "counts": {
+    "business_settings": 1,
+    "categories": 0,
+    "suppliers": 0,
+    "locations": 0,
+    "products": 0,
+    "inventory_levels": 0,
+    "stock_movements": 0,
+    "purchase_orders": 0,
+    "purchase_order_items": 0
+  },
+  "demoDataInserted": false,
+  "hostedWriteTests": false
+}

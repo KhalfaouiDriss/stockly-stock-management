@@ -95,6 +95,7 @@ export type Workspace = {
 };
 export type ModalState = {
   type:
+    | 'category'
     | 'product'
     | 'productDetail'
     | 'stock'

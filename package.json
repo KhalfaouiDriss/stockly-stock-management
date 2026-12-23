@@ -17,8 +17,8 @@
     "db:down": "docker compose down",
     "db:generate": "npm run db:generate -w server",
     "db:migrate": "npm run db:migrate -w server",
-    "db:seed": "npm run db:seed -w server",
-    "setup": "npm install && npm run db:up && npm run db:migrate && npm run db:seed",
+    "db:seed": "npm run db:seed:demo",
+    "setup": "npm install && npm run db:up && npm run db:migrate",
     "dev:background": "node scripts/services.mjs start",
     "dev:stop": "node scripts/services.mjs stop",
     "dev:status": "node scripts/services.mjs status",
@@ -26,7 +26,11 @@
     "format:check": "prettier --check .",
     "test:a11y": "node scripts/accessibility.mjs",
     "screenshots": "node scripts/preview.mjs",
-    "test:production": "node scripts/production-smoke.mjs"
+    "test:production": "node scripts/production-smoke.mjs",
+    "db:init": "node scripts/database.mjs init",
+    "db:verify": "node scripts/database.mjs verify",
+    "db:seed:demo": "node scripts/demo-seed.mjs",
+    "test:empty:browser": "node scripts/test-empty.mjs"
   },
   "devDependencies": {
     "@axe-core/playwright": "^4.14.1",

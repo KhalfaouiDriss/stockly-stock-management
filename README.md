@@ -2,195 +2,147 @@
 
 **Every item. Every location. Every movement — under control.**
 
-A local inventory workspace for independent shops, warehouses, studios, and distributors. Stockly tracks products, suppliers, locations, purchases, stock balances, and an immutable movement history in PostgreSQL. It opens directly into the owner workspace, without a login or external services.
+Stockly is a React 19 / Vite / TypeScript inventory workspace backed by an Express TypeScript API and PostgreSQL. It tracks products, locations, suppliers, purchase orders, stock balances, and an immutable movement ledger.
 
-![Stockly overview](docs/screenshots/overview.png)
+**A fresh installation is empty.** Migrations insert only the default business-settings row. They do not create categories, suppliers, locations, products, orders, inventory levels, or movements. Demo data is an explicit local-development option.
 
-## Quick start
+![Empty Stockly workspace](docs/screenshots/empty-overview.png)
 
-Requirements: **Node.js 22.12+**, npm, Docker Engine with Docker Compose v2, and available local ports **5433**, **4000**, and **5174**. Development and testing were verified with Node 24 and PostgreSQL 17.
+## Vercel → Supabase cutover
+
+Follow [the deployment runbook](docs/VERCEL-SUPABASE.md) for the exact environment-variable swap, schema initialization, redeployment, validation, and rollback steps. The app connects through its server-side `DATABASE_URL`; Supabase API keys are not needed.
 
 ```bash
-# Optional: defaults work without this file.
-cp .env.example .env
+# Schema only; verifies one settings row and zero business records.
+npm run db:init -- --env-file=/tmp/supabase-env.txt --session-pooler
 
-# Install dependencies, start PostgreSQL, migrate, and load the demo.
-npm run setup
+# Read-only check, with no seeding or mutation.
+npm run db:verify -- --env-file=/tmp/supabase-env.txt --session-pooler --empty
+```
 
-# Start API and UI together.
+The env file is parsed as dotenv data and never committed or printed. `--session-pooler` changes the supplied Supabase shared-pooler connection to port 5432 for migrations; Vercel runtime uses the transaction pooler on 6543. Verified TLS is enabled, with Supabase's public root CA bundled for its recognized hosts.
+
+## Local quick start
+
+Requirements: Node.js 22.12+, npm, Docker Engine with Compose v2, and available local ports 5433, 4000, and 5174.
+
+```bash
+cp .env.example .env  # optional; local defaults work without a file
+npm run setup        # install, start Docker PostgreSQL, migrate; never seed
 npm run dev
 ```
 
-Open **http://localhost:5174**. API health: **http://localhost:4000/api/health**.
+Open **http://localhost:5174**. API health: **http://localhost:4000/api/health**. Local PostgreSQL listens on **5433**. The existing named volume is preserved by `db:down`.
 
-`setup` includes `db:seed`: use it on a new demo installation. For an existing workspace, use `npm ci && npm run db:up && npm run db:migrate`, then `npm run dev`, to preserve records.
+For an existing checkout, `npm ci && npm run db:up && npm run db:migrate` preserves records and the business profile. `db:init` is intended for a fresh database: it verifies emptiness, but never deletes existing data if that verification fails.
 
-On Linux/macOS you can keep development services running after closing your terminal:
+On Linux/macOS, `npm run dev:background` starts detached API/UI processes; `npm run dev:status` and `npm run dev:stop` manage them. Logs are in ignored `.run/dev.log`. Docker's database lifecycle is separate.
 
-```bash
-npm run dev:background
-npm run dev:status
-npm run dev:stop
-```
+## Onboard your business
 
-Background process IDs and logs are stored in ignored `.run/`. PostgreSQL has its own Docker restart policy and named volume; `dev:stop` only stops the API and UI started by this helper.
+1. Open **Settings** and enter the real business name, currency, date format, and default reorder point.
+2. Create a **category** from Settings or the overview setup panel.
+3. Add your first **supplier** and **location**.
+4. Create a **product**, assign its category/supplier, and set cost, price, unit, and reorder point.
+5. Use **Receive stock** or a purchase order to record actual inventory. Transfers require two locations.
 
-## What works
+There are no fake owner names, company initials, addresses, product records, or seeded categories in a fresh workspace. Forms explain missing prerequisites and link to the setup action. Empty dashboards show zero values and an unmeasured health score. Empty exports contain CSV headers only. Every saved record belongs to your actual workspace.
 
-- **Overview:** live cost and retail valuations, units, replenishment alerts, open orders and stock health; 14/30/90-day in/out charts, category distribution, location values, recent movements, and top products.
-- **Inventory:** searchable SKU/name/barcode directory, category/location/status filters, sorting, pagination, card/table views, product creation/editing, confirmed archive and restore, per-location balances and movement history.
-- **Stock operations:** receipts, withdrawals, exact counts, and paired location transfers. Insufficient stock produces a clear error without changing either balances or history.
-- **Locations and suppliers:** create/edit directories, stock breakdowns, contact details, lead times, assigned product counts, and open order counts.
-- **Purchase orders:** multiple lines, supplier-specific products, draft/ordered/partially received/received/cancelled states, partial or full receiving, cancellation confirmation, and a printable order.
-- **Movement ledger:** immutable entries with reason, reference, signed quantity, resulting balance, and timestamp; searchable and filterable by type, product, location, and inclusive date range.
-- **Reports:** valuation by category/location, reorder suggestions, movement summaries, and real inventory/movement CSV downloads with spreadsheet-formula escaping.
-- **Settings:** business name, currency code/symbol, date format, and the default reorder point, persisted in PostgreSQL. Currency changes display only; they do not convert prices.
-- **Everyday UX:** Ctrl/Cmd+K navigation and product search, quick actions, keyboard-operable dialogs, toasts, skeletons, empty/error states, focus styling, and responsive mobile navigation.
+## Features and design
 
-![Inventory directory](docs/screenshots/inventory.png)
-
-## Design
-
-Warm ivory surfaces, forest-green navigation, pale lime highlights, and muted terracotta status accents give the workspace an editorial feel. Locally bundled **Fraunces** headings pair with **DM Sans** interface text. Lucide icons, CSS illustrations, compact charts, and subtle transitions require no image service, remote font service, or paid API. Wide tables scroll within their panels on small screens; the whole page remains within the viewport. Purchase-order print CSS removes navigation and receiving controls.
+- **Overview:** cost/retail value, units, low-stock count, open orders, stock health, category/location valuation, 14/30/90-day movement charts, recent activity, and setup/stock actions.
+- **Inventory:** name/SKU/barcode search; category/location/status filters; sorting, pagination, card/table views; create/edit/archive/restore; per-location stock and movement history.
+- **Stock:** receipt, withdrawal, exact-count adjustment, and atomic paired transfers. Negative stock is rejected without partial writes.
+- **Directories:** create/edit suppliers and locations; contact information, lead times, inventory breakdowns, product counts, and open orders.
+- **Purchasing:** supplier-specific multi-line orders; draft, ordered, partial, received, and cancelled states; full/partial receiving; confirmed cancellation and printing.
+- **Reports:** live valuation, reorder suggestions, movement summaries, and complete CSV exports with spreadsheet-formula escaping.
+- **Settings:** real business profile and category creation, persisted in PostgreSQL. Currency changes formatting, not prices or exchange rates.
+- **UX:** warm ivory surfaces, forest sidebar, lime highlights, locally bundled Fraunces/DM Sans, Lucide icons, responsive navigation, Ctrl/Cmd+K, accessible forms/dialogs, toasts, empty/error states, and print styles.
 
 ## Commands
 
-| Command                           | Purpose                                                                    |
-| --------------------------------- | -------------------------------------------------------------------------- |
-| `npm run setup`                   | Install, start database, migrate, and **replace demo data**                |
-| `npm run db:up`                   | Start the PostgreSQL container and wait for health                         |
-| `npm run db:down`                 | Stop/remove container; retain its named volume                             |
-| `npm run db:migrate`              | Apply checked-in migrations and install the ledger guard                   |
-| `npm run db:seed`                 | **Replace all workspace records** with deterministic demo fixtures         |
-| `npm run db:generate`             | Generate a Drizzle migration after changing the schema                     |
-| `npm run dev`                     | Run API and UI together in the foreground                                  |
-| `npm run dev:background`          | Start detached development processes and check readiness                   |
-| `npm run dev:stop` / `dev:status` | Manage the helper's development process                                    |
-| `npm test`                        | Real-Postgres integration tests in an isolated temporary database          |
-| `npm run test:production`         | Smoke-test built API/UI on the configured ports (stop dev services first)  |
-| `npm run test:a11y`               | Run axe accessibility checks on pages and dialogs against the running demo |
-| `npm run screenshots`             | Refresh desktop and mobile screenshots from the running workspace          |
-| `npm run test:browser`            | Chromium checks against the running UI/API; creates test fixtures          |
-| `npm run typecheck`               | Check server and client TypeScript                                         |
-| `npm run build`                   | Compile the API and create an optimized Vite bundle                        |
-| `npm run format` / `format:check` | Format or verify source/document formatting                                |
+| Command                                              | Purpose                                                                              |
+| ---------------------------------------------------- | ------------------------------------------------------------------------------------ |
+| `npm run setup`                                      | Install dependencies, start local DB, migrate; no demo data                          |
+| `npm run db:up` / `db:down`                          | Start/stop Docker PostgreSQL, retaining its volume                                   |
+| `npm run db:migrate`                                 | Apply pending schema/default-settings migrations; preserve records                   |
+| `npm run db:init -- [options]`                       | Migrate and verify an empty database                                                 |
+| `npm run db:verify -- [options]`                     | Read-only schema/settings/ledger/count verification                                  |
+| `npm run db:generate`                                | Generate a schema migration with Drizzle Kit                                         |
+| `npm run db:seed:demo`                               | **Destructive local-only** demo reset; refuses remote/Vercel/production targets      |
+| `npm run dev`                                        | Start API and UI together                                                            |
+| `npm run dev:background` / `dev:stop` / `dev:status` | Manage background development services                                               |
+| `npm test`                                           | Real-Postgres empty-workspace, config, and transactional integration tests           |
+| `npm run test:empty:browser`                         | Empty-page, accessibility, and first-record workflows in a disposable local database |
+| `npm run test:browser`                               | Legacy seeded-demo browser workflows; only for an explicit local demo                |
+| `npm run test:a11y`                                  | Accessibility checks against a running populated workspace                           |
+| `npm run test:production`                            | Read-only smoke test of built API/UI; stop dev services first                        |
+| `npm run typecheck` / `build`                        | TypeScript checks / compiled API and Vite bundle                                     |
+| `npm run format` / `format:check`                    | Format/check code and documentation                                                  |
 
-## Configuration
+`db:init` and `db:verify` accept `--env-file=/absolute/path`. `--session-pooler` is only for Supabase shared-pooler URLs. `db:verify -- --empty` additionally requires all eight business-data tables to be empty. Default verification accepts real business data and does not alter it.
 
-Put overrides in the root `.env`; do not commit it. The supplied values are for local development.
+## Environment variables
 
-| Variable                   | Default                               | Use                                                   |
-| -------------------------- | ------------------------------------- | ----------------------------------------------------- |
-| `DATABASE_URL`             | Local Stockly PostgreSQL on port 5433 | API, migration, seed, and integration test connection |
-| `POSTGRES_USER`            | `stockly`                             | Container database role                               |
-| `POSTGRES_PASSWORD`        | `stockly_local`                       | Local container password                              |
-| `POSTGRES_DB`              | `stockly`                             | Container database name                               |
-| `DB_PORT`                  | `5433`                                | PostgreSQL host port                                  |
-| `API_PORT`                 | `4000`                                | API listen port and Vite proxy destination            |
-| `CLIENT_PORT`              | `5174`                                | UI listen port and allowed browser origin             |
-| `BROWSER_BASE_URL`         | `http://127.0.0.1:5174`               | Optional smoke-test target                            |
-| `PLAYWRIGHT_BROWSERS_PATH` | `.playwright` for browser checks      | Project-local browser installation                    |
+| Variable                                            | Purpose / default                                                                                   |
+| --------------------------------------------------- | --------------------------------------------------------------------------------------------------- |
+| `DATABASE_URL`                                      | Runtime Postgres connection; required on Vercel/in production; local Docker fallback in development |
+| `DIRECT_URL`                                        | Optional connection to the same database for migrations and verification                            |
+| `DATABASE_URL_UNPOOLED`                             | Migration alias used if `DIRECT_URL` is absent                                                      |
+| `DB_POOL_MAX`                                       | Runtime pool size, 1–20; default 3 on Vercel, 12 locally; migration pool always 1                   |
+| `DATABASE_SSL_CA`                                   | Optional PEM CA override, accepting real or escaped newlines                                        |
+| `TEST_DATABASE_URL`                                 | Test server connection; defaults to local Docker, never hosted `DATABASE_URL`                       |
+| `POSTGRES_USER`, `POSTGRES_PASSWORD`, `POSTGRES_DB` | Docker initialization values; see `.env.example`                                                    |
+| `DB_PORT`                                           | Local Docker host port, 5433                                                                        |
+| `API_PORT`, `CLIENT_PORT`                           | Local API/UI ports, 4000 and 5174                                                                   |
+| `PORT`, `HOST`                                      | Hosting-provided server listener overrides                                                          |
+| `BROWSER_BASE_URL`                                  | Optional existing-workspace browser-test target; never use Production for mutating scripts          |
+| `PLAYWRIGHT_BROWSERS_PATH`                          | Project-local Chromium installation, default `.playwright`                                          |
 
-If you change database credentials or `DB_PORT`, update `DATABASE_URL` accordingly. Docker's initialization variables only take effect when creating a new volume. Restart API/UI after changing environment settings. Both listen on loopback; PostgreSQL is mapped to `127.0.0.1:5433`.
+Changing Docker credentials/port requires updating the local URL too; initialization variables do not rewrite an existing volume. Do not use `VITE_DATABASE_URL` or expose credentials to the client. `.env*`, `.vercel/`, and the supplied Supabase env file are ignored by git.
 
-## Demo data and reset
-
-**Atlas & Oak Supply Co.** has 34 specialty goods across six categories, six suppliers, and three locations: Shoreditch Store, Hackney Warehouse, and Bristol Studio. Four products have low stock, two are out of stock, and six purchase orders cover all five statuses. One order is partially received and ready for further receiving. The seed creates 514 reconciled movements spanning the previous 60 days.
-
-```bash
-# Destructive to this workspace's records. Keep a backup of anything you need.
-npm run db:seed
-```
-
-Seeding runs in one transaction, resets identifiers, and reproduces the same catalog and balances. Dates are relative to the day of the run so charts remain useful. It is an explicit development command; there is no destructive reset button in the UI. Re-running migrations preserves records. `docker compose down` retains `stockly_data`; adding `--volumes` would remove it.
-
-## Verification
-
-Start PostgreSQL, then run:
+## Tests
 
 ```bash
+npm run db:up
 npm test
+PLAYWRIGHT_BROWSERS_PATH=.playwright npx playwright install chromium
+npm run test:empty:browser
 npm run typecheck
 npm run build
 npm run format:check
 ```
 
-The test harness creates a uniquely named `stockly_test_*` database using the local PostgreSQL role, applies migrations, seeds it, runs integration tests, and drops only that temporary database in `finally`. A guard refuses to seed any other database from the test suite. The supplied Docker role can create databases. Directly running the server's Vitest command is intentionally unsupported; use root `npm test`.
+Tests use uniquely named temporary databases in local PostgreSQL. They migrate without seeding first and verify all empty read endpoints, settings preservation, zero-value analytics, header-only exports, and first-record onboarding. Separate tests cover seeded transaction scenarios, negative-stock rejection, concurrency, transfer rollback, PO receiving and rollback, immutable history, and exports beyond 10,000 rows. The seeded fixtures exist only inside temporary databases during these tests.
 
-Coverage includes product create/read/update/archive/restore, directories and settings, invalid input/foreign keys, exact decimal order totals, stock in/out/count, concurrent withdrawals, paired transfer atomicity and rollback, opposite-direction transfers, immutable SQL ledger protection, PO status transitions, partial/full receiving, concurrent receiving, over-receipt and multi-line rollback, filtering/pagination, analytics, and CSV downloads.
+The empty browser harness starts isolated API/UI servers on temporary loopback ports, visits all eight pages at desktop and mobile widths, checks axe accessibility and console errors, then creates its first records through the UI. It shuts down its own processes and drops its temporary database. Existing local and hosted workspaces are untouched. See `docs/empty-verification.json` and `docs/supabase-verification.json` for this cutover's checks.
 
-For real browser verification, leave API/UI running and install Chromium into this repository:
+To check compiled artifacts: `npm run build`, stop foreground/background dev services, run `npm run test:production`, then restart development services. This production smoke check is read-only and stops the preview processes it starts.
 
-```bash
-PLAYWRIGHT_BROWSERS_PATH=.playwright npx playwright install chromium
-npm run test:browser
-npm run test:a11y
-```
+## Optional local demo
 
-The script visits all eight pages at desktop, tablet, and mobile widths, checks for page overflow and unexpected console/server errors, and performs create/edit, stock, transfer, PO, archive/restore, settings, command-palette, and CSV workflows. It saves screenshots under `docs/screenshots` and test artifacts under `.run`. **It adds uniquely identified browser fixtures to the target workspace** and restores the settings it changed; use only on a demo workspace. Run `npm run db:seed` afterward if you want the original demo back. On a minimal Linux machine, Playwright may report missing system libraries; install the packages listed in its diagnostic before rerunning.
-
-To verify the compiled API and built client on the same configured ports:
+Only on a disposable local development database:
 
 ```bash
-npm run build
-npm run dev:stop
-npm run test:production
-npm run dev:background
+npm run db:seed:demo
 ```
 
-This read-only check starts the compiled API and Vite preview, visits all eight pages, checks console errors, and stops only its own processes afterward. It refuses to overwrite an existing port owner. Restart development services afterward even if a check fails.
+This deliberately replaces local records with the fictional Atlas & Oak catalog. `db:seed` remains a compatibility alias. The server-side seed guard requires explicit opt-in, a loopback database host, and a non-production/non-Vercel process. Remote URLs are refused even with opt-in. Never use demo commands in deployment pipelines. No seeding occurs during setup, migration, build, startup, or requests.
 
-## Architecture
+## Architecture and decisions
 
-```text
-client/src/
-  App.tsx, context.ts       Workspace shell, settings formatting, shared actions
-  Dashboard.tsx            Live charts and stock overview
-  Inventory.tsx, Pages.tsx  Directories, ledger, purchasing, reports, settings
-  Dialogs.tsx, ui.tsx       Forms, details, command palette, shared UI primitives
-  api.ts, types.ts          API boundary and response models
-  styles.css               Tokens, layouts, responsive and print styles
-server/src/
-  app.ts, index.ts          Express middleware, startup, graceful shutdown
-  routes/                  REST handlers and Zod validation
-  services/                Stock/PO transactions, queries, business errors
-  db/                      Drizzle schema, PostgreSQL pool, migrations, seed
-server/drizzle/            Checked-in SQL migrations and Drizzle metadata
-server/test/               Integration tests
-scripts/                   Test isolation, browser verification, local processes
-```
+`client/src/` holds the workspace shell, pages, dialogs, API boundary, and design tokens. `server/src/routes/` validates requests with Zod; `services/` contains transactional stock/order logic and read models; `db/` holds connection configuration, schema, migrations, verification, and optional guarded seed. Checked-in SQL lives in `server/drizzle/`.
 
-React Query invalidates workspace, detail, ledger, and analytics queries after mutations. It also refreshes on window focus and polls every 30 seconds for changes made in another tab. Dashboard aggregates use a consistent read-only PostgreSQL snapshot. Stock transactions lock inventory rows; PO receipts lock their order and update stock, received quantities, and status together. PostgreSQL constraints prevent negative inventory, and a trigger disallows ledger updates/deletes. Money is stored as `numeric(14,2)` and authoritative valuations/order totals are calculated in SQL.
+React Query refreshes the workspace and related queries after mutations and polls every 30 seconds. Inventory and PO writes lock affected rows and commit ledger/stock/status changes atomically. PostgreSQL constraints prohibit negative inventory and a trigger rejects ledger updates/deletes. Money is `numeric(14,2)` with authoritative totals calculated in SQL. See [API reference](docs/API.md) and [decisions](docs/DECISIONS.md).
 
-The API uses camelCase fields for mutation bodies and Drizzle mutation responses. Aggregate/read models use database-style snake_case, with documented nested inventory keys. See [API reference](docs/API.md) and [implementation decisions](docs/DECISIONS.md).
+## Troubleshooting and boundaries
 
-## API at a glance
-
-All routes are under `/api`. Validation errors return `400`, missing records `404`, stock/status conflicts `409`, and unexpected failures `500`, with `{ "error": "message" }` bodies.
-
-| Resource                                    | Operations                                     |
-| ------------------------------------------- | ---------------------------------------------- |
-| `/health`, `/workspace`                     | Health check and consistent workspace snapshot |
-| `/products`, `/products/:id`                | List, detail, create, replace fields           |
-| `/products/:id/archive`                     | Archive or restore                             |
-| `/categories`                               | List/create categories                         |
-| `/suppliers`, `/locations`                  | List/create; `PUT /:id` edits                  |
-| `/stock/adjust`, `/stock/transfer`          | Transactional stock changes                    |
-| `/movements`                                | Filtered, paginated immutable ledger           |
-| `/orders`, `/orders/:id`                    | List/create/detail purchase orders             |
-| `/orders/:id/receive`, `/orders/:id/status` | Receive lines and transition order status      |
-| `/analytics/trend`, `/analytics/summary`    | In/out trend and movement aggregates           |
-| `/settings`                                 | Read/update business profile                   |
-| `/export/inventory`, `/export/movements`    | CSV downloads                                  |
-
-## Troubleshooting and scope
-
-- **Cannot connect to Docker:** start Docker and ensure your account can use it; check `docker compose ps` and `docker compose logs db`.
-- **Workspace unavailable:** inspect `http://localhost:4000/api/health` and `.run/dev.log`; run migrations and seed on a fresh database.
-- **Port already in use:** the UI uses strict port selection and will not silently move. Stop only the conflicting Stockly process, or change the ports consistently in `.env`. No service uses host ports 5173, 3001, or 5432.
-- **Empty charts:** select 90 days, or seed a demo database. Transfers are excluded from business-wide in/out trends because they do not change total stock.
-- **Receiving fails:** the order must be ordered or partially received, the quantity must fit the outstanding balance, and its products must be active. Restore an archived product before receiving it.
-- **Test database creation denied:** use the supplied local container role or a development role with `CREATEDB`; the test runner does not fall back to clearing your actual workspace.
-- **Built UI:** `npm run build` writes `client/dist` and `server/dist`. Run `npm start -w server` and `npm run preview -w client` to preview the built artifacts locally; the API must remain available for the proxy. The dev-server helper runs development builds.
-- **MVP boundaries:** whole-number stock quantities (including kg/litre), one business and display currency, catalog-cost valuation rather than FIFO/weighted cost, no tax/discount/shipping model, no authentication or internet deployment, and no third-party communications. Archiving retains physical stock and its value; historical supplier/location/ledger records are retained rather than hard-deleted.
-- **Dependency audit:** runtime dependencies have no reported audit findings. Drizzle Kit's development-only legacy loader brings moderate esbuild advisories; it is used only for migration generation, never as an exposed server. See the checked-in audit report and decisions document. The test runner was upgraded to remove its critical findings.
+- **No records after setup:** expected. Follow the real onboarding steps; do not seed Production.
+- **Workspace unavailable:** check `/api/health`, environment scope, and migrations. The settings row comes from migrations, not a seed.
+- **TLS error:** Supabase's public CA is bundled; for a changed/custom CA use `DATABASE_SSL_CA`. Do not disable verification.
+- **Direct connection inaccessible:** use the session-pooler migration option; keep transaction pooling for Vercel runtime.
+- **`db:init` says not empty:** it did not delete anything. Point at the intended fresh database; use ordinary migrations for an existing workspace.
+- **Vercel still shows Neon data:** verify the Production/server-service `DATABASE_URL`, remove old overrides, and redeploy after saving it. Existing deployments retain their original environment.
+- **Tests cannot create databases:** start Docker or provide a local test role with `CREATEDB`. Tests never clear the actual workspace as a fallback.
+- **Scope:** the existing shared-workspace access model remains; this cutover adds no authentication. Whole-number quantities, one business/display currency, and catalog-cost valuation remain the current model.
+- **Dependency audit:** the existing moderate development-only Drizzle Kit loader findings are documented in the audit files; this change does not force incompatible dependency downgrades.

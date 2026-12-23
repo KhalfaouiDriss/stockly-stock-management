@@ -18,9 +18,12 @@ import {
 import { useApp } from './context';
 import { api } from './api';
 import { Modal, Field, Badge, ProductIcon, Empty } from './ui';
-import type { ModalState, Product, Movement } from './types';
+import type { ModalState, Product, Movement, Workspace } from './types';
 export function Dialogs({ modal, close }: { modal: NonNullable<ModalState>; close: () => void }) {
+  const { data, open } = useApp();
+  const missing = prerequisites(data, modal);
   const titles = {
+    category: 'Create a category',
     product: modal.id ? 'Edit product' : 'A new addition',
     productDetail: 'Product details',
     stock: 'Make a stock adjustment',
@@ -38,7 +41,24 @@ export function Dialogs({ modal, close }: { modal: NonNullable<ModalState>; clos
       onClose={close}
       wide={['order', 'orderDetail', 'productDetail', 'locationDetail'].includes(modal.type)}
     >
-      {modal.type === 'product' ? (
+      {missing.length ? (
+        <div className="prerequisite">
+          <Empty title="A few essentials first">{missing.map((m) => m.message).join(' ')}</Empty>
+          <div className="button-group">
+            {missing.map((m) => (
+              <button
+                key={m.type}
+                className="button primary"
+                onClick={() => open({ type: m.type })}
+              >
+                {m.label}
+              </button>
+            ))}
+          </div>
+        </div>
+      ) : modal.type === 'category' ? (
+        <CategoryForm close={close} />
+      ) : modal.type === 'product' ? (
         <ProductForm id={modal.id} close={close} />
       ) : modal.type === 'productDetail' ? (
         <ProductDetail id={modal.id!} />
@@ -60,6 +80,69 @@ export function Dialogs({ modal, close }: { modal: NonNullable<ModalState>; clos
         <CommandPalette close={close} />
       )}
     </Modal>
+  );
+}
+function prerequisites(data: Workspace, modal: NonNullable<ModalState>) {
+  const missing: {
+    type: 'category' | 'supplier' | 'location' | 'product';
+    label: string;
+    message: string;
+  }[] = [];
+  const active = data.products.some((p) => !p.archived);
+  if (modal.type === 'product') {
+    if (!data.categories.length)
+      missing.push({
+        type: 'category',
+        label: 'Add category',
+        message: 'Create a category to organise your products.',
+      });
+    if (!data.suppliers.length)
+      missing.push({
+        type: 'supplier',
+        label: 'Add supplier',
+        message: 'Add a supplier for your products.',
+      });
+  }
+  if (['stock', 'transfer', 'order'].includes(modal.type)) {
+    if (!active)
+      missing.push({
+        type: 'product',
+        label: 'Add product',
+        message: 'Add an active product before recording stock or purchases.',
+      });
+    const required = modal.type === 'transfer' ? 2 : 1;
+    if (data.locations.length < required)
+      missing.push({
+        type: 'location',
+        label: 'Add location',
+        message:
+          required === 2
+            ? 'Transfers need two locations.'
+            : 'Create a location to hold your stock.',
+      });
+    if (modal.type === 'order' && !data.suppliers.length)
+      missing.push({
+        type: 'supplier',
+        label: 'Add supplier',
+        message: 'Add a supplier before creating an order.',
+      });
+  }
+  return missing;
+}
+function CategoryForm({ close }: { close: () => void }) {
+  const s = useSave(close);
+  return (
+    <Form onSubmit={(f) => s.save('/categories', 'POST', f, 'Category created')}>
+      <div className="form-grid">
+        <Field label="Category name" full>
+          <input name="name" required maxLength={80} autoFocus placeholder="Enter category name" />
+        </Field>
+        <Field label="Category colour">
+          <input name="color" type="color" defaultValue="#52725e" />
+        </Field>
+      </div>
+      <FormEnd {...s} close={close} label="Create category" />
+    </Form>
   );
 }
 function useSave(close?: () => void) {
@@ -89,11 +172,13 @@ function FormEnd({
   error,
   close,
   label = 'Save changes',
+  disabled = false,
 }: {
   busy: boolean;
   error: string;
   close: () => void;
   label?: string;
+  disabled?: boolean;
 }) {
   return (
     <>
@@ -106,7 +191,7 @@ function FormEnd({
         <button type="button" className="button" onClick={close}>
           Cancel
         </button>
-        <button className="button primary" disabled={busy}>
+        <button className="button primary" disabled={busy || disabled}>
           {busy ? 'Saving…' : label}
         </button>
       </div>
@@ -154,7 +239,7 @@ function ProductForm({ id, close }: { id?: number; close: () => void }) {
             required
             maxLength={160}
             defaultValue={p?.name}
-            placeholder="e.g. Speckled stoneware mug"
+            placeholder="Enter product name"
           />
         </Field>
         <Field label="SKU">
@@ -163,7 +248,7 @@ function ProductForm({ id, close }: { id?: number; close: () => void }) {
             required
             maxLength={50}
             defaultValue={p?.sku}
-            placeholder="AO-HOM-001"
+            placeholder="Your unique product code"
           />
         </Field>
         <Field label="Barcode">
@@ -681,7 +766,8 @@ function LocationForm({ id, close }: { id?: number; close: () => void }) {
 }
 function LocationDetail({ id }: { id: number }) {
   const { data, money, open } = useApp();
-  const l = data.locations.find((l) => l.id === id)!;
+  const l = data.locations.find((l) => l.id === id);
+  if (!l) return <Empty title="Location not found" />;
   const items = data.products
     .map((p) => ({ ...p, local: p.levels.find((v) => v.locationId === id)?.quantity || 0 }))
     .filter((p) => p.local > 0);
@@ -713,7 +799,7 @@ function LocationDetail({ id }: { id: number }) {
           <strong className="small-value">{l.manager || 'Unassigned'}</strong>
         </div>
       </div>
-      <div className="table-scroll">
+      <div className="table-scroll" tabIndex={0} role="region" aria-label="Location inventory">
         <table>
           <thead>
             <tr>
@@ -755,7 +841,9 @@ function LocationDetail({ id }: { id: number }) {
 function OrderForm({ supplierId, close }: { supplierId?: number; close: () => void }) {
   const { data, money } = useApp();
   const s = useSave(close);
-  const [sid, setSid] = useState(supplierId || data.suppliers[0]?.id || 0);
+  const [sid, setSid] = useState(
+    supplierId || data.products.find((p) => !p.archived)?.supplier_id || data.suppliers[0]?.id || 0,
+  );
   const [lines, setLines] = useState([{ key: 1, productId: 0, quantity: 1, unitCost: '0.00' }]);
   const available = data.products.filter((p) => !p.archived && p.supplier_id === sid);
   const key = useRef(1);
@@ -900,7 +988,7 @@ function OrderForm({ supplierId, close }: { supplierId?: number; close: () => vo
           />
         </Field>
       </div>
-      <FormEnd {...s} close={close} label="Create purchase order" />
+      <FormEnd {...s} close={close} disabled={!available.length} label="Create purchase order" />
     </Form>
   );
 }
@@ -968,7 +1056,7 @@ function OrderDetail({ id }: { id: number }) {
         </div>
       </div>
       <form onSubmit={receive}>
-        <div className="table-scroll">
+        <div className="table-scroll" tabIndex={0} role="region" aria-label="Purchase order lines">
           <table>
             <thead>
               <tr>

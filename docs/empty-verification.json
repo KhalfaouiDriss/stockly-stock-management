@@ -1,0 +1,30 @@
+{
+  "verifiedAt": "2026-12-23T19:57:47.504Z",
+  "checks": [
+    "Empty / at 1440px: no demo identity, overflow, or axe violations",
+    "Empty /inventory at 1440px: no demo identity, overflow, or axe violations",
+    "Empty /locations at 1440px: no demo identity, overflow, or axe violations",
+    "Empty /movements at 1440px: no demo identity, overflow, or axe violations",
+    "Empty /orders at 1440px: no demo identity, overflow, or axe violations",
+    "Empty /suppliers at 1440px: no demo identity, overflow, or axe violations",
+    "Empty /reports at 1440px: no demo identity, overflow, or axe violations",
+    "Empty /settings at 1440px: no demo identity, overflow, or axe violations",
+    "Empty / at 390px: no demo identity, overflow, or axe violations",
+    "Empty /inventory at 390px: no demo identity, overflow, or axe violations",
+    "Empty /locations at 390px: no demo identity, overflow, or axe violations",
+    "Empty /movements at 390px: no demo identity, overflow, or axe violations",
+    "Empty /orders at 390px: no demo identity, overflow, or axe violations",
+    "Empty /suppliers at 390px: no demo identity, overflow, or axe violations",
+    "Empty /reports at 390px: no demo identity, overflow, or axe violations",
+    "Empty /settings at 390px: no demo identity, overflow, or axe violations",
+    "Page reads and CSV downloads leave the empty database unchanged",
+    "Stock, transfer, product, and PO actions guide setup instead of submitting invalid IDs",
+    "First category, supplier, location, and product created entirely through the UI",
+    "One-location transfer guard and first receipt update live dashboard totals",
+    "First purchase order can be created and received without seeded reference data",
+    "Category management and real business identity persist",
+    "No unexpected console, page, or server errors"
+  ],
+  "errors": [],
+  "database": "Disposable local PostgreSQL database; no hosted test fixtures"
+}

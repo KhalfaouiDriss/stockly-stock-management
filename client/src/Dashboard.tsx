@@ -42,7 +42,9 @@ export function Dashboard() {
   });
   const active = data.products.filter((p) => !p.archived),
     low = active.filter((p) => p.quantity <= p.reorder_point),
-    health = active.length ? Math.round(((active.length - low.length) / active.length) * 100) : 100;
+    health = active.length
+      ? Math.round(((active.length - low.length) / active.length) * 100)
+      : null;
   const openOrders = data.orders.filter((o) =>
     ['ORDERED', 'PARTIALLY_RECEIVED'].includes(o.status),
   );
@@ -72,6 +74,31 @@ export function Dashboard() {
         </span>
         <span className="ribbon-date">{date(new Date().toISOString())}</span>
       </div>
+      {!data.products.length && (
+        <section className="panel setup-panel">
+          <div>
+            <h2>Start with your business</h2>
+            <p>
+              Your workspace is empty. Add categories, suppliers, and locations, then create your
+              first product.
+            </p>
+          </div>
+          <div className="button-group">
+            <button className="button" onClick={() => open({ type: 'category' })}>
+              Add category
+            </button>
+            <button className="button" onClick={() => open({ type: 'supplier' })}>
+              Add supplier
+            </button>
+            <button className="button" onClick={() => open({ type: 'location' })}>
+              Add location
+            </button>
+            <button className="text-button" onClick={() => navigate('/settings')}>
+              Business settings
+            </button>
+          </div>
+        </section>
+      )}
       <section className="kpi-grid">
         <div className="kpi featured">
           <div className="kpi-label">
@@ -144,8 +171,8 @@ export function Dashboard() {
             <p>Active products above their reorder point</p>
           </div>
           <button onClick={() => navigate('/reports')} aria-label="View stock health report">
-            {health}
-            <small>/100</small>
+            {health ?? '—'}
+            {health !== null && <small>/100</small>}
           </button>
         </div>
       </section>
@@ -180,6 +207,12 @@ export function Dashboard() {
           <div className="trend-chart">
             {trend.isError ? (
               <Empty title="Chart unavailable">Try reloading the workspace.</Empty>
+            ) : trend.isPending ? (
+              <p className="loading-inline">Loading stock activity…</p>
+            ) : !trend.data?.some((day) => day.incoming || day.outgoing) ? (
+              <Empty title="No stock activity in this period">
+                Receipts and withdrawals will appear here as you record them.
+              </Empty>
             ) : (
               <ResponsiveContainer width="100%" height="100%" minWidth={0}>
                 <AreaChart
@@ -249,47 +282,55 @@ export function Dashboard() {
               <p>Inventory value by category</p>
             </div>
           </div>
-          <div className="donut">
-            <ResponsiveContainer width="100%" height="100%" minWidth={0}>
-              <PieChart>
-                <Pie
-                  isAnimationActive={false}
-                  data={categoryData}
-                  dataKey="value"
-                  innerRadius={65}
-                  outerRadius={84}
-                  paddingAngle={3}
-                  cornerRadius={3}
-                  stroke="none"
-                >
-                  {categoryData.map((c) => (
-                    <Cell key={c.id} fill={c.color} />
-                  ))}
-                </Pie>
-                <Tooltip formatter={(v) => money(Number(v))} />
-              </PieChart>
-            </ResponsiveContainer>
-            <div className="donut-center">
-              <strong>{data.categories.length}</strong>
-              <span>categories</span>
-            </div>
-          </div>
-          <div className="category-legend">
-            {categoryData.map((c) => (
-              <div key={c.id}>
-                <span>
-                  <i style={{ background: c.color }} />
-                  {c.name}
-                </span>
-                <strong>
-                  {Number(data.kpis.cost_value)
-                    ? Math.round((c.value / Number(data.kpis.cost_value)) * 100)
-                    : 0}
-                  %
-                </strong>
+          {Number(data.kpis.cost_value) > 0 ? (
+            <>
+              <div className="donut">
+                <ResponsiveContainer width="100%" height="100%" minWidth={0}>
+                  <PieChart>
+                    <Pie
+                      isAnimationActive={false}
+                      data={categoryData}
+                      dataKey="value"
+                      innerRadius={65}
+                      outerRadius={84}
+                      paddingAngle={3}
+                      cornerRadius={3}
+                      stroke="none"
+                    >
+                      {categoryData.map((c) => (
+                        <Cell key={c.id} fill={c.color} />
+                      ))}
+                    </Pie>
+                    <Tooltip formatter={(v) => money(Number(v))} />
+                  </PieChart>
+                </ResponsiveContainer>
+                <div className="donut-center">
+                  <strong>{data.categories.length}</strong>
+                  <span>categories</span>
+                </div>
               </div>
-            ))}
-          </div>
+              <div className="category-legend">
+                {categoryData.map((c) => (
+                  <div key={c.id}>
+                    <span>
+                      <i style={{ background: c.color }} />
+                      {c.name}
+                    </span>
+                    <strong>
+                      {Number(data.kpis.cost_value)
+                        ? Math.round((c.value / Number(data.kpis.cost_value)) * 100)
+                        : 0}
+                      %
+                    </strong>
+                  </div>
+                ))}
+              </div>
+            </>
+          ) : (
+            <Empty title="No inventory value yet">
+              Create products and receive stock to see the category breakdown.
+            </Empty>
+          )}
         </article>
       </section>
       <section className="quick-actions">
@@ -319,7 +360,7 @@ export function Dashboard() {
               View inventory
             </button>
           </div>
-          <div className="table-scroll">
+          <div className="table-scroll" tabIndex={0} role="region" aria-label="Replenishment table">
             <table>
               <thead>
                 <tr>
@@ -367,8 +408,10 @@ export function Dashboard() {
             </table>
           </div>
           {!low.length && (
-            <Empty title="Everything is well stocked">
-              No products need replenishment right now.
+            <Empty title={active.length ? 'Everything is well stocked' : 'No products to review'}>
+              {active.length
+                ? 'No products need replenishment right now.'
+                : 'Add your first products to begin tracking replenishment.'}
             </Empty>
           )}
         </article>
@@ -382,6 +425,11 @@ export function Dashboard() {
               View all
             </button>
           </div>
+          {!data.recent.length && (
+            <Empty title="No movements yet">
+              Your first receipt, count, or transfer will appear here.
+            </Empty>
+          )}
           <div className="timeline">
             {data.recent.slice(0, 5).map((m) => (
               <div key={m.id} className="timeline-row">
@@ -410,16 +458,24 @@ export function Dashboard() {
         <article className="panel health-panel">
           <div className="health-orbit">
             <span>
-              {health}
-              <small>/100</small>
+              {health ?? '—'}
+              {health !== null && <small>/100</small>}
             </span>
           </div>
           <div>
             <div className="eyebrow">STOCK HEALTH</div>
             <h2>
-              {health >= 80 ? 'Looking good. Keep it growing.' : 'A few shelves need your care.'}
+              {health === null
+                ? 'Ready when you are.'
+                : health >= 80
+                  ? 'Looking good. Keep it growing.'
+                  : 'A few shelves need your care.'}
             </h2>
-            <p>{health}% of active products are above their reorder point.</p>
+            <p>
+              {health === null
+                ? 'Add active products to measure stock health.'
+                : `${health}% of active products are above their reorder point.`}
+            </p>
             <span className="health-note">
               <Check size={14} />
               {openOrders.length} open purchase orders on your radar
@@ -431,6 +487,11 @@ export function Dashboard() {
             <h2>Your stock, everywhere</h2>
             <MapPin size={18} />
           </div>
+          {!data.locations.length && (
+            <Empty title="No locations yet">
+              Add a location to track where your stock is kept.
+            </Empty>
+          )}
           {data.locations.map((l) => (
             <button
               className="location-bar"
@@ -462,6 +523,9 @@ export function Dashboard() {
             Explore reports
           </button>
         </div>
+        {!active.length && (
+          <Empty title="No products yet">Your products will appear here as you add them.</Empty>
+        )}
         <div className="top-product-grid">
           {[...active]
             .sort((a, b) => Number(b.cost) * b.quantity - Number(a.cost) * a.quantity)

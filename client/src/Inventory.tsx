@@ -167,7 +167,7 @@ export function Inventory() {
           </div>
         </div>
         {!items.length ? (
-          <Empty title="No products found">
+          <Empty title={data.products.length ? 'No products found' : 'No products yet'}>
             Try clearing a filter, or add a product to get started.
           </Empty>
         ) : cards ? (
@@ -195,7 +195,7 @@ export function Inventory() {
             ))}
           </div>
         ) : (
-          <div className="table-scroll">
+          <div className="table-scroll" tabIndex={0} role="region" aria-label="Inventory table">
             <table className="inventory-table">
               <thead>
                 <tr>
