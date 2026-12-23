@@ -1,0 +1,138 @@
+{
+  "verifiedAt": "2026-12-23T19:09:16.776Z",
+  "integration": {
+    "command": "npm test",
+    "passed": 27,
+    "failed": 0,
+    "database": "Isolated PostgreSQL 17 database in the real Docker container"
+  },
+  "typecheck": "passed",
+  "build": "passed",
+  "format": "passed",
+  "browser": {
+    "checks": [
+      "Desktop /",
+      "Desktop /inventory",
+      "Desktop /locations",
+      "Desktop /movements",
+      "Desktop /orders",
+      "Desktop /suppliers",
+      "Desktop /reports",
+      "Desktop /settings",
+      "Inventory search, category/status filters, pagination, card/table views",
+      "Create and edit a product",
+      "Receive, withdraw, and set exact stock through the UI",
+      "Negative-stock error is shown without losing inventory",
+      "Transfer stock and verify both persisted balances",
+      "Create/edit location and view its inventory",
+      "Create and edit supplier",
+      "Create PO, order it, partially receive, finish receiving, and print",
+      "Cancel a purchase order with confirmation",
+      "Archive confirmation, disabled stock changes, and restore",
+      "Movement filters and CSV download",
+      "Live reports and inventory CSV download",
+      "Persist settings and reflect currency/business/default reorder point",
+      "Command palette keyboard navigation",
+      "Command quick actions, initial form focus, Escape dismissal",
+      "All eight pages at 390px without page overflow",
+      "All eight pages at 768px without page overflow",
+      "Mobile drawer navigation",
+      "Mobile form layout",
+      "No unexpected browser console errors or server failures"
+    ],
+    "errors": [],
+    "date": "2026-12-23T19:07:34.569Z"
+  },
+  "production": {
+    "paths": [
+      "/",
+      "/inventory",
+      "/locations",
+      "/movements",
+      "/orders",
+      "/suppliers",
+      "/reports",
+      "/settings"
+    ],
+    "errors": [],
+    "health": {
+      "status": "ok",
+      "database": "connected"
+    },
+    "date": "2026-12-23T19:08:36.030Z"
+  },
+  "accessibility": [
+    {
+      "path": "/",
+      "violations": []
+    },
+    {
+      "path": "/inventory",
+      "violations": []
+    },
+    {
+      "path": "/locations",
+      "violations": []
+    },
+    {
+      "path": "/movements",
+      "violations": []
+    },
+    {
+      "path": "/orders",
+      "violations": []
+    },
+    {
+      "path": "/suppliers",
+      "violations": []
+    },
+    {
+      "path": "/reports",
+      "violations": []
+    },
+    {
+      "path": "/settings",
+      "violations": []
+    },
+    {
+      "path": "product form",
+      "violations": []
+    },
+    {
+      "path": "product detail",
+      "violations": []
+    },
+    {
+      "path": "stock form",
+      "violations": []
+    },
+    {
+      "path": "transfer form",
+      "violations": []
+    },
+    {
+      "path": "order form",
+      "violations": []
+    },
+    {
+      "path": "location form",
+      "violations": []
+    },
+    {
+      "path": "location detail",
+      "violations": []
+    },
+    {
+      "path": "supplier form",
+      "violations": []
+    },
+    {
+      "path": "order detail",
+      "violations": []
+    },
+    {
+      "path": "mobile inventory",
+      "violations": []
+    }
+  ]
+}

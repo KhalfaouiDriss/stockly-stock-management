@@ -1,0 +1,40 @@
+{
+  "name": "stockly",
+  "version": "1.0.0",
+  "private": true,
+  "type": "module",
+  "workspaces": [
+    "client",
+    "server"
+  ],
+  "scripts": {
+    "dev": "concurrently -k -n api,web -c green,cyan \"npm run dev -w server\" \"npm run dev -w client\"",
+    "build": "npm run build -w server && npm run build -w client",
+    "typecheck": "npm run typecheck -w server && npm run typecheck -w client",
+    "test": "node scripts/test.mjs",
+    "test:browser": "node scripts/browser-smoke.mjs",
+    "db:up": "docker compose up -d --wait",
+    "db:down": "docker compose down",
+    "db:generate": "npm run db:generate -w server",
+    "db:migrate": "npm run db:migrate -w server",
+    "db:seed": "npm run db:seed -w server",
+    "setup": "npm install && npm run db:up && npm run db:migrate && npm run db:seed",
+    "dev:background": "node scripts/services.mjs start",
+    "dev:stop": "node scripts/services.mjs stop",
+    "dev:status": "node scripts/services.mjs status",
+    "format": "prettier --write .",
+    "format:check": "prettier --check .",
+    "test:a11y": "node scripts/accessibility.mjs",
+    "screenshots": "node scripts/preview.mjs",
+    "test:production": "node scripts/production-smoke.mjs"
+  },
+  "devDependencies": {
+    "@axe-core/playwright": "^4.14.1",
+    "@playwright/test": "^1.57.0",
+    "concurrently": "^9.2.1",
+    "prettier": "^3.10.3"
+  },
+  "engines": {
+    "node": ">=22.12.0"
+  }
+}

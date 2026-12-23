@@ -1,0 +1,8 @@
+node_modules
+package-lock.json
+client/dist
+server/dist
+server/drizzle/meta
+.playwright
+.run
+docs/npm-audit*.json

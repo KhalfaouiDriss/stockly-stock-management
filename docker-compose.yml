@@ -1,0 +1,19 @@
+services:
+  db:
+    image: postgres:17-alpine
+    environment:
+      POSTGRES_USER: ${POSTGRES_USER:-stockly}
+      POSTGRES_PASSWORD: ${POSTGRES_PASSWORD:-stockly_local}
+      POSTGRES_DB: ${POSTGRES_DB:-stockly}
+    ports:
+      - '127.0.0.1:${DB_PORT:-5433}:5432'
+    volumes:
+      - stockly_data:/var/lib/postgresql/data
+    healthcheck:
+      test: ['CMD-SHELL', 'pg_isready -U $${POSTGRES_USER} -d $${POSTGRES_DB}']
+      interval: 3s
+      timeout: 5s
+      retries: 20
+    restart: unless-stopped
+volumes:
+  stockly_data:
